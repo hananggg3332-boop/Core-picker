@@ -1,0 +1,7 @@
+{
+  "Apple MacBook Pro 14 Inch Space Grey": {"cpu": "Apple M1 Pro", "ramGb": 16, "inches": 14.2, "gpu": "Integrated (M1 Pro)", "dedicatedGpu": false, "storage": "512 GB SSD"},
+  "Asus Zenbook Pro Dual Screen Laptop": {"cpu": "Intel Core i7-9750H", "ramGb": 16, "inches": 15.6, "gpu": "NVIDIA RTX 2060", "dedicatedGpu": true, "storage": "1 TB SSD"},
+  "Huawei Matebook X Pro": {"cpu": "Intel Core i7-8550U", "ramGb": 16, "inches": 13.9, "gpu": "NVIDIA MX150", "dedicatedGpu": true, "storage": "512 GB SSD"},
+  "Lenovo Yoga 920": {"cpu": "Intel Core i7-8550U", "ramGb": 8, "inches": 13.9, "gpu": "Intel UHD 620", "dedicatedGpu": false, "storage": "256 GB SSD"},
+  "New DELL XPS 13 9300 Laptop": {"cpu": "Intel Core i7-1065G7", "ramGb": 16, "inches": 13.4, "gpu": "Intel Iris Plus", "dedicatedGpu": false, "storage": "512 GB SSD"}
+}

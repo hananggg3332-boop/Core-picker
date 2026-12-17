@@ -1,0 +1,9 @@
+out/
+target/
+.idea/
+*.iml
+javafx-sdk-*/
+META-INF/
+.vscode/
+.DS_Store
+PROJECT_STATUS.md

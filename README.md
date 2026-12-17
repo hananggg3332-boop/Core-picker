@@ -1,6 +1,6 @@
 # Core Picker
 
-**Try it online:** https://hananggg3332-boop.github.io/Core-picker/
+**Try it online:** https://hananggg3332-boop.github.io/Core-picker/ ([العربية](https://hananggg3332-boop.github.io/Core-picker/?lang=ar))
 
 Suggests laptops for a budget and a use: gaming, work or study. It comes as a JavaFX desktop app and as a web page.
 

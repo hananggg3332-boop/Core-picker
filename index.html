@@ -4,14 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Core Picker</title>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=Baloo+Bhaijaan+2:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--night:#0f1020;--violet:#241468;--plum:#7a1cac;--pink:#f08ccb;--pale:#e9ddf8;--soft:#b9a9dc;--no:#8f80b8}
 *{box-sizing:border-box;margin:0}
 html{background:var(--violet)}
 body{min-height:100vh;background:linear-gradient(160deg,var(--night),var(--violet));color:#fff;font:400 18px/1.5 'Bricolage Grotesque',system-ui,sans-serif;padding:clamp(22px,5vw,64px)}
+[lang=ar] body{font-family:'Baloo Bhaijaan 2','Bricolage Grotesque',system-ui,sans-serif}
+[lang=ar] h1{letter-spacing:0;line-height:1.5}
+[lang=ar] h1 select,[lang=ar] h1 input{line-height:1.4}
+.part{white-space:nowrap}
+.lang{background:none;border:1px solid #ffffff40;border-radius:6px;color:var(--pale);font:inherit;font-size:16px;padding:4px 14px;cursor:pointer}
+.lang:hover{border-color:var(--pink)}.lang:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
 main{max-width:1080px;margin:auto}
-.brand{font-weight:800;font-size:21px;color:var(--pink);margin-bottom:26px}
+.brand{font-weight:800;font-size:21px;color:var(--pink)}
 h1{font-weight:800;font-size:clamp(30px,5.2vw,58px);line-height:1.22;letter-spacing:-.025em;max-width:17em}
 h1 select,h1 input{font:inherit;letter-spacing:inherit;color:var(--pink);background:none;border:0;border-bottom:4px solid var(--plum);border-radius:0;padding:0;line-height:1.1}
 h1 select{cursor:pointer;appearance:none}h1 select option{color:#111;font-size:18px}
@@ -36,32 +43,45 @@ h2{font-size:24px;font-weight:600;margin:46px 0 4px}
 .row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,2fr) auto;gap:8px 28px;padding:20px 0;border-top:1px solid #ffffff24;align-items:baseline}
 .row h3{font-size:21px;font-weight:600;line-height:1.25}
 .row p{color:var(--pale)}
-.row b{font-size:23px;font-weight:800;text-align:right;white-space:nowrap}
+.row b{font-size:23px;font-weight:800;text-align:end;white-space:nowrap}
 .out h3,.out b{color:var(--no)}.out p{color:var(--soft)}
 .out b{font-size:18px;font-weight:600}
 .note{color:var(--soft);margin-top:34px;font-size:16px;max-width:44em}.note a{color:var(--pink)}
 [role=status]{min-height:1.5em;color:var(--pale);margin-top:8px}
-@media(max-width:700px){.axis{height:116px;margin-top:34px}h2{margin-top:26px}.row{grid-template-columns:minmax(0,1fr)}.row b{text-align:left}.dot small{display:none}}
+@media(max-width:700px){.axis{height:116px;margin-top:34px}h2{margin-top:26px}.row{grid-template-columns:minmax(0,1fr)}.row b{text-align:start}.dot small{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-  <p class="brand">Core Picker</p>
-  <h1>I need a laptop for <select id="use" aria-label="Use"><option value="Student">studying</option><option value="Work">work</option><option value="Gaming">gaming</option></select> and I can pay <input id="budget" inputmode="numeric" value="80,000" aria-label="Budget in Egyptian pounds"> EGP</h1>
-  <p class="rate"><label>One dollar is <input id="rate" inputmode="decimal" value="50"> EGP</label></p>
-  <p role="status" id="status">Loading laptops…</p>
-  <div class="axis" id="axis" aria-hidden="true"></div>
+  <div class="top"><p class="brand">Core Picker</p><button class="lang" id="lang"></button></div>
+  <h1><span data-t="need"></span> <select id="use"><option value="Student"></option><option value="Work"></option><option value="Gaming"></option></select> <span data-t="pay"></span> <input id="budget" inputmode="numeric" value="80,000"> <span data-t="egp"></span></h1>
+  <p class="rate"><label><span data-t="dollar"></span> <input id="rate" inputmode="decimal" value="50"> <span data-t="egp"></span></label></p>
+  <p role="status" id="status"></p>
+  <div class="axis" id="axis" dir="ltr" aria-hidden="true"></div>
   <section id="yes"></section>
   <section id="no"></section>
-  <p class="note">Names and prices come from the <a href="https://dummyjson.com">DummyJSON</a> demo store, so they are not shop prices. Each laptop shows one common configuration.</p>
+  <p class="note" id="note"></p>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 // Used only when the demo store does not answer
 const SAVED=[["Apple MacBook Pro 14 Inch Space Grey",1999.99],["Asus Zenbook Pro Dual Screen Laptop",1799.99],["Huawei Matebook X Pro",1399.99],["Lenovo Yoga 920",1099.99],["New DELL XPS 13 9300 Laptop",1499.99]];
 const SHORT={"Apple MacBook Pro 14 Inch Space Grey":"MacBook","Asus Zenbook Pro Dual Screen Laptop":"Zenbook","Huawei Matebook X Pro":"Matebook","Lenovo Yoga 920":"Yoga","New DELL XPS 13 9300 Laptop":"XPS 13"};
-const WORD={Student:"studying",Work:"work",Gaming:"gaming"};
+const TEXT={
+  en:{other:'العربية',need:'I need a laptop for',pay:'and I can pay',egp:'EGP',dollar:'One dollar is',use:{Student:'studying',Work:'work',Gaming:'gaming'},useLabel:'Use',budgetLabel:'Budget in Egyptian pounds',
+    loading:'Loading laptops…',note:'Names and prices come from the <a href="https://dummyjson.com">DummyJSON</a> demo store, so they are not shop prices. Each laptop shows one common configuration.',
+    saved:'The store did not answer, so these are the last saved prices. ',noSpec:'Hardware details not listed',ram:'GB RAM',inch:'inch',comma:', ',and:', and ',out:'Ruled out',
+    why:{spec:()=>'its hardware details are not listed',gpu:()=>'it has no separate graphics card',ram:(a,b)=>`${a} GB of RAM is less than ${b}`,big:a=>`a ${a} inch screen is large to carry every day`,price:a=>`it costs ${a} EGP more than your budget`},
+    write:b=>'Write a number for '+(b?'the budget.':'the dollar price.'),none:(u,m)=>`Nothing for ${u} fits ${m} EGP. The closest ones are below, with what stands in the way.`,fit:n=>n===1?'One laptop fits':n+' laptops fit'},
+  ar:{other:'English',need:'أبحث عن لابتوب',pay:'بميزانية',egp:'جنيه',dollar:'الدولار يساوي',use:{Student:'للدراسة',Work:'للشغل',Gaming:'للألعاب'},useLabel:'الاستخدام',budgetLabel:'الميزانية بالجنيه المصري',
+    loading:'جارٍ تحميل الأجهزة…',note:'الأسماء والأسعار من متجر <a href="https://dummyjson.com">DummyJSON</a> التجريبي، فهي ليست أسعار محلات حقيقية. كل جهاز معروض بمواصفات واحدة شائعة.',
+    saved:'المتجر لا يستجيب الآن، لذلك هذه آخر أسعار محفوظة. ',noSpec:'المواصفات غير متوفرة',ram:'جيجا رام',inch:'بوصة',comma:'، ',and:'، و',out:'أجهزة غير مناسبة',
+    why:{spec:()=>'مواصفاته غير متوفرة',gpu:()=>'ليس به كارت شاشة منفصل',ram:(a,b)=>`الرام ${a} جيجا وهي أقل من ${b}`,big:a=>`شاشته ${a} بوصة، وهي كبيرة للحمل كل يوم`,price:a=>`سعره أعلى من ميزانيتك بـ ${a} جنيه`},
+    write:b=>'اكتب رقمًا في خانة '+(b?'الميزانية.':'سعر الدولار.'),none:(u,m)=>`لا يوجد جهاز ${u} بميزانية ${m} جنيه. أقرب الأجهزة بالأسفل مع سبب الاستبعاد.`,fit:n=>'الأجهزة المناسبة: '+n}};
+let lang='en',T=TEXT.en,live=true;
+try{lang=localStorage.getItem('lang')==='ar'?'ar':'en'}catch(e){}
+const asked=new URLSearchParams(location.search).get('lang');if(TEXT[asked])lang=asked;
 let laptops=[];
 const money=n=>Math.round(n).toLocaleString('en-US');
 const num=id=>{const v=Number($(id).value.replace(/[,\s]/g,''));return v>0&&isFinite(v)?v:null};
@@ -69,43 +89,52 @@ const safe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 // Same rules as LaptopFinder.java
 function misses(l,use){
   const s=l.spec,r=[];
-  if(!s)return['its hardware details are not listed'];
-  if(use==='Gaming'&&!s.dedicatedGpu)r.push('it has no separate graphics card');
-  if(use!=='Student'&&s.ramGb<16)r.push(`${s.ramGb} GB of RAM is less than 16`);
-  if(use==='Student'&&s.ramGb<8)r.push(`${s.ramGb} GB of RAM is less than 8`);
-  if(use==='Student'&&s.inches>14.5)r.push(`a ${s.inches} inch screen is large to carry every day`);
+  if(!s)return[T.why.spec()];
+  if(use==='Gaming'&&!s.dedicatedGpu)r.push(T.why.gpu());
+  if(use!=='Student'&&s.ramGb<16)r.push(T.why.ram(s.ramGb,16));
+  if(use==='Student'&&s.ramGb<8)r.push(T.why.ram(s.ramGb,8));
+  if(use==='Student'&&s.inches>14.5)r.push(T.why.big(s.inches));
   return r;
 }
-const spec=l=>l.spec?[l.spec.cpu,l.spec.ramGb+' GB RAM',l.spec.gpu,l.spec.storage,l.spec.inches+' inch'].map(safe).join(', '):'Hardware details not listed';
+const spec=l=>l.spec?[l.spec.cpu,l.spec.ramGb+' '+T.ram,l.spec.gpu,l.spec.storage,l.spec.inches+' '+T.inch].map((v,i,all)=>`<span class=part><bdi>${safe(v)}</bdi>${i<all.length-1?T.comma.trim():''}</span>`).join(' '):T.noSpec;
 function render(){
   if(!laptops.length)return;
   const use=$('use').value,budget=num('budget'),rate=num('rate');
-  if(!budget||!rate){$('status').textContent='Write a number for '+(!budget?'the budget.':'the dollar price.');$('yes').innerHTML=$('no').innerHTML=$('axis').innerHTML='';return}
-  const all=laptops.map(l=>{const price=l.usd*rate,r=misses(l,use);if(price>budget)r.unshift(`it costs ${money(price-budget)} EGP more than your budget`);return{...l,price,r}});
+  if(!budget||!rate){$('status').textContent=T.write(!budget);$('yes').innerHTML=$('no').innerHTML=$('axis').innerHTML='';return}
+  const all=laptops.map(l=>{const price=l.usd*rate,r=misses(l,use);if(price>budget)r.unshift(T.why.price(money(price-budget)));return{...l,price,r}});
   const ok=all.filter(l=>!l.r.length),no=all.filter(l=>l.r.length).sort((a,b)=>a.r.length-b.r.length||a.price-b.price);
   ok.sort(use==='Student'?(a,b)=>a.price-b.price:(a,b)=>b.spec.ramGb-a.spec.ramGb||b.spec.inches-a.spec.inches||a.price-b.price);
   const top=Math.max(budget,...all.map(l=>l.price))*1.08,at=v=>v/top*100;
-  $('axis').innerHTML=`<div class="reach" style="width:${at(budget)}%"></div><div class="flag ${at(budget)<12?'l':at(budget)>88?'r':''}" style="left:${at(budget)}%"><span>${money(budget)} EGP</span></div>`+[...all].sort((a,b)=>a.price-b.price).map((l,i)=>`<div class="dot ${l.r.length?'':'ok'} ${i%2?'low':''}" style="left:${at(l.price)}%"><small>${safe(SHORT[l.title]||'')}</small></div>`).join('');
-  $('status').textContent=ok.length?'':`Nothing for ${WORD[use]} fits ${money(budget)} EGP. The closest ones are below, with what stands in the way.`;
-  $('yes').innerHTML=ok.length?`<h2>${ok.length===1?'One laptop fits':ok.length+' laptops fit'}</h2>`+ok.map(l=>`<div class="row"><h3>${safe(l.title)}</h3><p>${spec(l)}</p><b>${money(l.price)} EGP</b></div>`).join(''):'';
-  $('no').innerHTML=no.length?`<h2>Ruled out</h2>`+no.map(l=>{const t=l.r.join(', and ');return`<div class="row out"><h3>${safe(l.title)}</h3><p>${t[0].toUpperCase()+t.slice(1)}.</p><b>${money(l.price)} EGP</b></div>`}).join(''):'';
+  $('axis').innerHTML=`<div class="reach" style="width:${at(budget)}%"></div><div class="flag ${at(budget)<12?'l':at(budget)>88?'r':''}" style="left:${at(budget)}%"><span dir="auto">${money(budget)} ${T.egp}</span></div>`+[...all].sort((a,b)=>a.price-b.price).map((l,i)=>`<div class="dot ${l.r.length?'':'ok'} ${i%2?'low':''}" style="left:${at(l.price)}%"><small>${safe(SHORT[l.title]||'')}</small></div>`).join('');
+  $('status').textContent=ok.length?'':T.none(T.use[use],money(budget));
+  $('yes').innerHTML=ok.length?`<h2>${T.fit(ok.length)}</h2>`+ok.map(l=>`<div class="row"><h3><bdi>${safe(l.title)}</bdi></h3><p>${spec(l)}</p><b>${money(l.price)} ${T.egp}</b></div>`).join(''):'';
+  $('no').innerHTML=no.length?`<h2>${T.out}</h2>`+no.map(l=>{const t=l.r.join(T.and);return`<div class="row out"><h3><bdi>${safe(l.title)}</bdi></h3><p>${t[0].toUpperCase()+t.slice(1)}.</p><b>${money(l.price)} ${T.egp}</b></div>`}).join(''):'';
 }
-function size(){const s=$('use');s.style.width=({Student:4.6,Work:2.5,Gaming:3.9})[s.value]+'em'}
+function size(){const s=$('use');s.style.width=((lang==='ar'?{Student:3.6,Work:3,Gaming:3.4}:{Student:4.6,Work:2.5,Gaming:3.9}))[s.value]+'em'}
 $('use').onchange=()=>{size();render()};
 $('budget').oninput=$('rate').oninput=render;
 $('budget').onblur=()=>{const v=num('budget');if(v)$('budget').value=money(v)};
 $('rate').onchange=()=>{try{localStorage.setItem('usd',$('rate').value)}catch(e){}};
 try{const r=localStorage.getItem('usd');if(Number(r)>0)$('rate').value=r}catch(e){}
+function setLang(l){
+  lang=l;T=TEXT[l];document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[e.dataset.t]);
+  for(const o of $('use').options)o.textContent=T.use[o.value];
+  $('use').setAttribute('aria-label',T.useLabel);$('budget').setAttribute('aria-label',T.budgetLabel);
+  $('lang').textContent=T.other;$('lang').lang=l==='ar'?'en':'ar';
+  $('note').innerHTML=(live?'':T.saved)+T.note;if(!laptops.length)$('status').textContent=T.loading;
+  size();render();
+}
+$('lang').onclick=()=>{setLang(lang==='ar'?'en':'ar');try{localStorage.setItem('lang',lang)}catch(e){}};
 (async()=>{
-  size();
+  setLang(lang);
   let specs={};
   try{specs=await(await fetch('src/specs.json')).json()}catch(e){}
   let items=SAVED.map(([title,usd])=>({title,usd}));
-  let live=false;
+  live=false;
   try{const r=await fetch('https://dummyjson.com/products/category/laptops',{signal:AbortSignal.timeout(8000)});if(r.ok){const j=await r.json();if(j.products?.length){items=j.products.map(p=>({title:p.title,usd:p.price}));live=true}}}catch(e){}
   laptops=items.map(l=>({...l,spec:specs[l.title]}));
-  render();
-  if(!live)document.querySelector('.note').insertAdjacentHTML('afterbegin','The store did not answer, so these are the last saved prices. ');
+  setLang(lang);
 })();
 </script>
 </body>

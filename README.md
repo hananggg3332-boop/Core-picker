@@ -1,6 +1,10 @@
 # Core Picker
 
-A JavaFX app that suggests laptops for a budget and a use: gaming, work or study.
+**Try it online:** https://hananggg3332-boop.github.io/Core-picker/
+
+Suggests laptops for a budget and a use: gaming, work or study. It comes as a JavaFX desktop app and as a web page.
+
+![Web version](screenshots/web.png)
 
 ![Work laptops under 120,000 EGP](screenshots/work-results.png)
 
@@ -16,7 +20,9 @@ Names and prices come from the [DummyJSON](https://dummyjson.com) demo store. Th
 
 The dollar rate is a box in the window. It is saved in `config.properties`.
 
-## Run it
+The web page uses the same rules and the same `src/specs.json`, and also says why each laptop was ruled out.
+
+## Run the desktop app
 
 Needs JDK 17 or newer, Maven and an internet connection.
 
@@ -30,6 +36,7 @@ Run the tests with `mvn test`.
 
 ## Files
 
+- `index.html`: the web version
 - `src/LaptopFinder.java`: loading, rules and sorting
 - `src/Controller.java`: the window
 - `src/Settings.java`: the saved dollar rate

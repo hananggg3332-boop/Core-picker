@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Core Picker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--night:#0f1020;--violet:#241468;--plum:#7a1cac;--pink:#f08ccb;--pale:#e9ddf8;--soft:#b9a9dc;--no:#8f80b8}
+*{box-sizing:border-box;margin:0}
+html{background:var(--violet)}
+body{min-height:100vh;background:linear-gradient(160deg,var(--night),var(--violet));color:#fff;font:400 18px/1.5 'Bricolage Grotesque',system-ui,sans-serif;padding:clamp(22px,5vw,64px)}
+main{max-width:1080px;margin:auto}
+.brand{font-weight:800;font-size:21px;color:var(--pink);margin-bottom:26px}
+h1{font-weight:800;font-size:clamp(30px,5.2vw,58px);line-height:1.22;letter-spacing:-.025em;max-width:17em}
+h1 select,h1 input{font:inherit;letter-spacing:inherit;color:var(--pink);background:none;border:0;border-bottom:4px solid var(--plum);border-radius:0;padding:0;line-height:1.1}
+h1 select{cursor:pointer;appearance:none}h1 select option{color:#111;font-size:18px}
+h1 input{width:4.4em}
+@supports(field-sizing:content){h1 select,h1 input{field-sizing:content;width:auto!important}}
+h1 select:focus,h1 input:focus{outline:0;border-color:var(--pink)}
+.rate{margin-top:18px;color:var(--soft)}
+.rate input{width:5em;font:inherit;color:#fff;background:#ffffff14;border:0;border-radius:4px;padding:3px 8px}
+.rate input:focus-visible{outline:2px solid var(--pink)}
+.axis{position:relative;height:150px;margin:44px 12px 6px}
+.axis::before{content:"";position:absolute;left:0;right:0;top:92px;height:4px;background:#ffffff26}
+.reach{position:absolute;left:0;top:92px;height:4px;background:var(--pink);transition:width .25s}
+.flag{position:absolute;top:22px;height:74px;border-left:2px solid var(--pink);transition:left .25s}
+.flag span{position:absolute;top:-24px;white-space:nowrap;font-weight:600;color:var(--pink);left:0;transform:translateX(-50%)}
+.flag.l span{transform:translateX(-12px)}.flag.r span{transform:translateX(calc(-100% + 12px))}
+.dot{position:absolute;top:84px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--violet);border:3px solid var(--no);transition:left .25s}
+.dot.ok{background:#fff;border-color:#fff}
+.dot small{position:absolute;top:24px;left:50%;transform:translateX(-50%);font-size:14px;color:var(--soft);white-space:nowrap}
+.dot.ok small{color:#fff}
+.dot.low small{top:44px}
+h2{font-size:24px;font-weight:600;margin:46px 0 4px}
+.row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,2fr) auto;gap:8px 28px;padding:20px 0;border-top:1px solid #ffffff24;align-items:baseline}
+.row h3{font-size:21px;font-weight:600;line-height:1.25}
+.row p{color:var(--pale)}
+.row b{font-size:23px;font-weight:800;text-align:right;white-space:nowrap}
+.out h3,.out b{color:var(--no)}.out p{color:var(--soft)}
+.out b{font-size:18px;font-weight:600}
+.note{color:var(--soft);margin-top:34px;font-size:16px;max-width:44em}.note a{color:var(--pink)}
+[role=status]{min-height:1.5em;color:var(--pale);margin-top:8px}
+@media(max-width:700px){.axis{height:116px;margin-top:34px}h2{margin-top:26px}.row{grid-template-columns:minmax(0,1fr)}.row b{text-align:left}.dot small{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <p class="brand">Core Picker</p>
+  <h1>I need a laptop for <select id="use" aria-label="Use"><option value="Student">studying</option><option value="Work">work</option><option value="Gaming">gaming</option></select> and I can pay <input id="budget" inputmode="numeric" value="80,000" aria-label="Budget in Egyptian pounds"> EGP</h1>
+  <p class="rate"><label>One dollar is <input id="rate" inputmode="decimal" value="50"> EGP</label></p>
+  <p role="status" id="status">Loading laptops…</p>
+  <div class="axis" id="axis" aria-hidden="true"></div>
+  <section id="yes"></section>
+  <section id="no"></section>
+  <p class="note">Names and prices come from the <a href="https://dummyjson.com">DummyJSON</a> demo store, so they are not shop prices. Each laptop shows one common configuration.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+// Used only when the demo store does not answer
+const SAVED=[["Apple MacBook Pro 14 Inch Space Grey",1999.99],["Asus Zenbook Pro Dual Screen Laptop",1799.99],["Huawei Matebook X Pro",1399.99],["Lenovo Yoga 920",1099.99],["New DELL XPS 13 9300 Laptop",1499.99]];
+const SHORT={"Apple MacBook Pro 14 Inch Space Grey":"MacBook","Asus Zenbook Pro Dual Screen Laptop":"Zenbook","Huawei Matebook X Pro":"Matebook","Lenovo Yoga 920":"Yoga","New DELL XPS 13 9300 Laptop":"XPS 13"};
+const WORD={Student:"studying",Work:"work",Gaming:"gaming"};
+let laptops=[];
+const money=n=>Math.round(n).toLocaleString('en-US');
+const num=id=>{const v=Number($(id).value.replace(/[,\s]/g,''));return v>0&&isFinite(v)?v:null};
+const safe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Same rules as LaptopFinder.java
+function misses(l,use){
+  const s=l.spec,r=[];
+  if(!s)return['its hardware details are not listed'];
+  if(use==='Gaming'&&!s.dedicatedGpu)r.push('it has no separate graphics card');
+  if(use!=='Student'&&s.ramGb<16)r.push(`${s.ramGb} GB of RAM is less than 16`);
+  if(use==='Student'&&s.ramGb<8)r.push(`${s.ramGb} GB of RAM is less than 8`);
+  if(use==='Student'&&s.inches>14.5)r.push(`a ${s.inches} inch screen is large to carry every day`);
+  return r;
+}
+const spec=l=>l.spec?[l.spec.cpu,l.spec.ramGb+' GB RAM',l.spec.gpu,l.spec.storage,l.spec.inches+' inch'].map(safe).join(', '):'Hardware details not listed';
+function render(){
+  if(!laptops.length)return;
+  const use=$('use').value,budget=num('budget'),rate=num('rate');
+  if(!budget||!rate){$('status').textContent='Write a number for '+(!budget?'the budget.':'the dollar price.');$('yes').innerHTML=$('no').innerHTML=$('axis').innerHTML='';return}
+  const all=laptops.map(l=>{const price=l.usd*rate,r=misses(l,use);if(price>budget)r.unshift(`it costs ${money(price-budget)} EGP more than your budget`);return{...l,price,r}});
+  const ok=all.filter(l=>!l.r.length),no=all.filter(l=>l.r.length).sort((a,b)=>a.r.length-b.r.length||a.price-b.price);
+  ok.sort(use==='Student'?(a,b)=>a.price-b.price:(a,b)=>b.spec.ramGb-a.spec.ramGb||b.spec.inches-a.spec.inches||a.price-b.price);
+  const top=Math.max(budget,...all.map(l=>l.price))*1.08,at=v=>v/top*100;
+  $('axis').innerHTML=`<div class="reach" style="width:${at(budget)}%"></div><div class="flag ${at(budget)<12?'l':at(budget)>88?'r':''}" style="left:${at(budget)}%"><span>${money(budget)} EGP</span></div>`+[...all].sort((a,b)=>a.price-b.price).map((l,i)=>`<div class="dot ${l.r.length?'':'ok'} ${i%2?'low':''}" style="left:${at(l.price)}%"><small>${safe(SHORT[l.title]||'')}</small></div>`).join('');
+  $('status').textContent=ok.length?'':`Nothing for ${WORD[use]} fits ${money(budget)} EGP. The closest ones are below, with what stands in the way.`;
+  $('yes').innerHTML=ok.length?`<h2>${ok.length===1?'One laptop fits':ok.length+' laptops fit'}</h2>`+ok.map(l=>`<div class="row"><h3>${safe(l.title)}</h3><p>${spec(l)}</p><b>${money(l.price)} EGP</b></div>`).join(''):'';
+  $('no').innerHTML=no.length?`<h2>Ruled out</h2>`+no.map(l=>{const t=l.r.join(', and ');return`<div class="row out"><h3>${safe(l.title)}</h3><p>${t[0].toUpperCase()+t.slice(1)}.</p><b>${money(l.price)} EGP</b></div>`}).join(''):'';
+}
+function size(){const s=$('use');s.style.width=({Student:4.6,Work:2.5,Gaming:3.9})[s.value]+'em'}
+$('use').onchange=()=>{size();render()};
+$('budget').oninput=$('rate').oninput=render;
+$('budget').onblur=()=>{const v=num('budget');if(v)$('budget').value=money(v)};
+$('rate').onchange=()=>{try{localStorage.setItem('usd',$('rate').value)}catch(e){}};
+try{const r=localStorage.getItem('usd');if(Number(r)>0)$('rate').value=r}catch(e){}
+(async()=>{
+  size();
+  let specs={};
+  try{specs=await(await fetch('src/specs.json')).json()}catch(e){}
+  let items=SAVED.map(([title,usd])=>({title,usd}));
+  let live=false;
+  try{const r=await fetch('https://dummyjson.com/products/category/laptops',{signal:AbortSignal.timeout(8000)});if(r.ok){const j=await r.json();if(j.products?.length){items=j.products.map(p=>({title:p.title,usd:p.price}));live=true}}}catch(e){}
+  laptops=items.map(l=>({...l,spec:specs[l.title]}));
+  render();
+  if(!live)document.querySelector('.note').insertAdjacentHTML('afterbegin','The store did not answer, so these are the last saved prices. ');
+})();
+</script>
+</body>
+</html>
